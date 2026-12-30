@@ -1,3 +1,5 @@
+.gradle/
+/apps/orders/build/
 bin/
 obj/
 node_modules/
