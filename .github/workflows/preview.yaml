@@ -1,0 +1,53 @@
+name: Preview
+
+# A preview environment for each app whose label `preview-<app>` a pull request has: the image is built, signed
+# and tagged pr-<n>-<head sha> by bnidp/.github (app-preview.yaml); Argo CD creates the environments.
+#
+# Its own workflow, not a job of ci.yaml: a `labeled` event there would cancel the running checks.
+# Not for forks: they must not get a token that can push.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions: {}
+
+jobs:
+  apps:
+    if: >-
+      (github.event.action != 'labeled' || startsWith(github.event.label.name, 'preview-')) &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      paths: ${{ steps.labels.outputs.paths }}
+    steps:
+      # All of them, also after a new commit: Argo CD waits for the tag of that commit.
+      - name: Read the labels
+        id: labels
+        run: |
+          set -euo pipefail
+          paths=$(jq --compact-output 'map(.name | select(startswith("preview-")) | "apps/" + ltrimstr("preview-"))' <<< "$LABELS")
+          echo "paths=$paths" >> "$GITHUB_OUTPUT"
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels) }}
+
+  preview:
+    needs: apps
+    if: needs.apps.outputs.paths != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.apps.outputs.paths) }}
+    # Here and not for the workflow: another label must not cancel a build and then start none.
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}-${{ matrix.path }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: bnidp/.github/.github/workflows/app-preview.yaml@0000000000000000000000000000000000000000 # v0.4.0
+    with:
+      path: ${{ matrix.path }}

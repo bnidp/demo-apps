@@ -1,0 +1,12 @@
+# The last line that matches decides. The ruleset in .github/rulesets makes it count.
+* @bnidp/platform
+# Every release of every app changes it.
+/.release-please-manifest.json
+
+/apps/storefront/ @bnidp/shop
+/apps/catalog/ @bnidp/shop
+/apps/orders/ @bnidp/shop
+
+/apps/shipping/ @bnidp/delivery
+/apps/rates/ @bnidp/delivery
+/apps/notifier/ @bnidp/delivery

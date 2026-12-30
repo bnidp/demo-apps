@@ -1,0 +1,21 @@
+name: Release
+
+# A tag <app>-v<version> releases one app: bnidp/.github (app-release.yaml) finds its folder in the catalog of the
+# platform, builds, scans, signs and tags the image; Kargo discovers it. The tag comes from release-please.yaml,
+# which starts this workflow itself because a tag created with the workflow token does not trigger `push`.
+# Starting it by hand from a tag (`gh workflow run release.yaml --ref orders-v1.2.0`) is the same path.
+
+on:
+  push:
+    tags: ["*-v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: bnidp/.github/.github/workflows/app-release.yaml@0000000000000000000000000000000000000000 # v0.4.0

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>bnidp/.github"],
+  "packageRules": [
+    {
+      "description": "One pull request per app: its team reviews it, and only its checks run.",
+      "matchFileNames": ["apps/**"],
+      "additionalBranchPrefix": "{{packageFileDir}}-",
+      "commitMessageSuffix": "in {{packageFileDir}}"
+    }
+  ]
+}

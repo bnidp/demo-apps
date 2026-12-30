@@ -1,0 +1,59 @@
+name: CI
+
+# Checks the apps that a change concerns, each in its folder: the logic is in bnidp/.github (app-ci.yaml).
+# Pinned to a commit; Renovate keeps it current.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      paths: ${{ steps.changed.outputs.paths }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # what it was before: a squashed commit, or the merge commit of a pull request
+      - name: Find the apps that changed
+        id: changed
+        run: |
+          set -euo pipefail
+          files=$(git diff --name-only --no-renames HEAD^ HEAD)
+          paths=()
+          for file in apps/*/Containerfile; do
+            app=$(dirname "$file")
+            # A change of this workflow concerns all of them.
+            if grep --quiet -e "^$app/" -e '^\.github/workflows/ci\.yaml$' <<< "$files"; then paths+=("$app"); fi
+          done
+          jq --null-input --compact-output '"paths=\($ARGS.positional)"' --raw-output --args -- "${paths[@]}" | tee -a "$GITHUB_OUTPUT"
+
+  app-ci:
+    needs: changed
+    if: needs.changed.outputs.paths != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.changed.outputs.paths) }}
+    permissions:
+      contents: read
+    uses: bnidp/.github/.github/workflows/app-ci.yaml@0000000000000000000000000000000000000000 # v0.4.0
+    with:
+      path: ${{ matrix.path }}
+
+  lint-workflows:
+    permissions:
+      contents: read
+    uses: bnidp/.github/.github/workflows/lint-workflows.yaml@0000000000000000000000000000000000000000 # v0.4.0

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "bump-minor-pre-major": true,
+  "separate-pull-requests": true,
+  "packages": {
+    "apps/catalog": {
+      "release-type": "go",
+      "component": "catalog"
+    },
+    "apps/notifier": {
+      "release-type": "rust",
+      "component": "notifier"
+    },
+    "apps/storefront": {
+      "release-type": "node",
+      "component": "storefront"
+    }
+  }
+}

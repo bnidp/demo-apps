@@ -1,0 +1,39 @@
+name: Release Please
+
+# Merging to main only prepares releases: this opens (or updates) one release PR per app that changed, with the
+# changelog and the version from the Conventional Commits that touched its folder. Merging that PR creates the
+# tag <app>-v<version> and starts release.yaml.
+#
+# Settings > Actions > General: "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # the tag and the release
+      pull-requests: write # the release PRs
+      actions: write # start release.yaml: a tag made with GITHUB_TOKEN triggers nothing by itself
+    steps:
+      - name: Release Please
+        id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Start the releases
+        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        run: |
+          set -euo pipefail
+          jq --raw-output '. as $all | .paths_released | fromjson[] | $all[. + "--tag_name"]' <<< "$OUTPUTS" |
+            while read -r tag; do gh workflow run release.yaml --repo "$GITHUB_REPOSITORY" --ref "$tag"; done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTPUTS: ${{ toJSON(steps.release.outputs) }}
