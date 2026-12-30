@@ -48,6 +48,6 @@ jobs:
       contents: read
       packages: write
       id-token: write
-    uses: bnidp/.github/.github/workflows/app-preview.yaml@0000000000000000000000000000000000000000 # v0.4.0
+    uses: bnidp/.github/.github/workflows/app-preview.yaml@c0d7fbe5abb3a8917d74e5c61773caa011188d6e # v0.4.0
     with:
       path: ${{ matrix.path }}
