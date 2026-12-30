@@ -1,0 +1,5 @@
+containers:
+  app:
+    env:
+      LOG_LEVEL:
+        value: warn
