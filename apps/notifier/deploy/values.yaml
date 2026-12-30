@@ -1,0 +1,43 @@
+# Values of charts/app (bnidp/platform). The platform provides the image (tag and digest) and the platform
+# labels: they are not set here.
+
+# No HTTP: no route, no canary, no metrics. A new version replaces the old pod.
+workloadType: Deployment
+
+# ORDERS_URL in container app. The orders are another team's, which lists this app under calledBy.
+calls: [shop/orders]
+
+containers:
+  app:
+    env:
+      LOG_LEVEL:
+        value: info
+      # /tmp is shared by the containers of a pod.
+      OUTBOX_DIR:
+        value: /tmp/outbox
+      POLL_INTERVAL_SECS:
+        value: "10"
+    # Memory is requested and the limit. CPU has no limit.
+    resources: &resources
+      cpu: 10m
+      memory: 32Mi
+    securityContext: &securityContext
+      runAsNonRoot: true
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+
+initContainers:
+  # A sidecar, because it restarts: it starts before the app and stops after it, so nothing stays unsent. Without
+  # an image of its own it runs that of the app.
+  sender:
+    restartPolicy: Always
+    args: [send]
+    env:
+      LOG_LEVEL:
+        value: info
+      OUTBOX_DIR:
+        value: /tmp/outbox
+    resources: *resources
+    securityContext: *securityContext
