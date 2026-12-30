@@ -1,5 +1,5 @@
 {
   "apps/catalog": "0.2.0",
   "apps/notifier": "0.2.0",
-  "apps/storefront": "0.1.0"
+  "apps/storefront": "0.2.0"
 }
