@@ -1,7 +1,7 @@
 # Values of charts/app (bnidp/platform). The platform provides the image (tag and digest), the host and the
 # platform labels: they are not set here.
 database:
-  postgres: {urlFile: true}   # DATABASE_URL_FILE in the app and in the hook
+  postgres: {}   # DATABASE_URL_FILE in the app and in the hook
 
 hooks:
   # Before the pods of a release: a migration that fails stops it.
