@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/bnidp/demo-apps/compare/orders-v0.2.0...orders-v0.2.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **orders:** drop a setting that changes nothing any more ([#12](https://github.com/bnidp/demo-apps/issues/12)) ([2519b21](https://github.com/bnidp/demo-apps/commit/2519b21024d6a0c57d43e986d55457b18dc0a8dc))
+
 ## [0.2.0](https://github.com/bnidp/demo-apps/compare/orders-v0.1.0...orders-v0.2.0) (2026-12-30)
 
 
