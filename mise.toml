@@ -1,0 +1,16 @@
+# Tools for what the apps share. Each app has its own mise.toml.
+[settings]
+lockfile = true
+
+[tools]
+"aqua:rhysd/actionlint" = "1.7.12"
+"aqua:zizmorcore/zizmor" = "1.33.1"
+"aqua:koalaman/shellcheck" = "0.12.0"
+"aqua:evilmartians/lefthook" = "2.3.3"
+
+[tasks."lint:workflows"]
+description = "actionlint and zizmor on the workflows (CI runs them online through lint-workflows)"
+run = [
+  "actionlint",
+  "zizmor --offline .github/workflows",
+]

@@ -1,0 +1,9 @@
+# One replica: the lab is small, and nobody pays when the shop is away for some seconds.
+workloads:
+  rollout:
+    replicaCount: 1
+containers:
+  app:
+    env:
+      LOG_LEVEL:
+        value: warn
