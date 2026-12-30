@@ -18,6 +18,10 @@
       "release-type": "simple",
       "component": "orders"
     },
+    "apps/rates": {
+      "release-type": "simple",
+      "component": "rates"
+    },
     "apps/shipping": {
       "release-type": "simple",
       "component": "shipping"

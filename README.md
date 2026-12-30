@@ -13,7 +13,7 @@ teams can do to each other in a shared repository is in the
 | [catalog](apps/catalog) | Go | shop | a ConfigMap mounted as a file, `calledBy` |
 | [orders](apps/orders) | Java | shop | PostgreSQL with its address as a file, a migration before each release, a call to the other team |
 | [shipping](apps/shipping) | .NET | delivery | a secret from OpenBao as a file, `calledBy` an app of the other team |
-| [rates](apps/rates) | Python, not written yet | delivery | one host on the internet |
+| [rates](apps/rates) | Python | delivery | one host on the internet |
 | [notifier](apps/notifier) | Rust | delivery | a worker without HTTP, a sidecar, a call to the other team |
 
 ```
