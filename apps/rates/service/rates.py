@@ -9,6 +9,8 @@ from decimal import Decimal
 import httpx2
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from service.traces import call_span
+
 # The European Central Bank has new ones once a day.
 KEPT_SECS = 60 * 60
 # Less than a request may take, so that its answer still says why it failed.
@@ -44,7 +46,8 @@ class Rates:
     async def of_euro(self) -> Mapping[str, Decimal]:
         async with self._asking:
             if self._kept is None or time.monotonic() >= self._kept.until:
-                self._kept = _Kept(await self._fetch(), time.monotonic() + KEPT_SECS)
+                with call_span(self._url):
+                    self._kept = _Kept(await self._fetch(), time.monotonic() + KEPT_SECS)
             return self._kept.rates
 
     async def _fetch(self) -> Mapping[str, Decimal]:
