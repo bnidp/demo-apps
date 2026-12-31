@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/bnidp/demo-apps/compare/orders-v0.2.1...orders-v0.3.0) (2026-12-31)
+
+
+### Features
+
+* **orders:** send a span for every request, query and call ([#16](https://github.com/bnidp/demo-apps/issues/16)) ([8e10036](https://github.com/bnidp/demo-apps/commit/8e100369987485ce7b92120f421d88b0e5a6a9eb))
+
 ## [0.2.1](https://github.com/bnidp/demo-apps/compare/orders-v0.2.0...orders-v0.2.1) (2026-12-30)
 
 
