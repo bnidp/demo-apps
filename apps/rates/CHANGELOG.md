@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/bnidp/demo-apps/compare/rates-v0.3.0...rates-v0.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** update dependency fastapi to v0.169.1 in apps/rates ([#14](https://github.com/bnidp/demo-apps/issues/14)) ([2efe487](https://github.com/bnidp/demo-apps/commit/2efe4876f9991634adb4a7aa824702fd47ebd3ca))
+
 ## [0.3.0](https://github.com/bnidp/demo-apps/compare/rates-v0.2.0...rates-v0.3.0) (2026-12-31)
 
 
