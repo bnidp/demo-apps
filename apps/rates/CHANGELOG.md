@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/bnidp/demo-apps/compare/rates-v0.2.0...rates-v0.3.0) (2026-12-31)
+
+
+### Features
+
+* **rates:** send a span for every request and for asking for new rates ([#19](https://github.com/bnidp/demo-apps/issues/19)) ([2236dae](https://github.com/bnidp/demo-apps/commit/2236daee0d434e8386dddb0e41e3c43236f5450d))
+
 ## [0.2.0](https://github.com/bnidp/demo-apps/compare/rates-v0.1.0...rates-v0.2.0) (2026-12-30)
 
 
