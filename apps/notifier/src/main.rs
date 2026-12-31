@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use anyhow::{Context, Result, bail};
 use service::{
     config::{SendConfig, WatchConfig, environment},
-    send, watch,
+    send, traces, watch,
 };
 use tokio::signal::{self, unix::SignalKind};
 use tracing::{
@@ -40,22 +40,33 @@ async fn run() -> Result<()> {
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => {
             let config = WatchConfig::read(environment).context("reading the configuration")?;
-            until_stopped(&config.log_level, watch::run(&config)).await
+            log_from(&config.log_level)?;
+            let spans = traces::start(environment("OTEL_EXPORTER_OTLP_ENDPOINT"));
+            let result = until_stopped(watch::run(&config)).await;
+            if let Some(spans) = spans {
+                traces::stop(&spans);
+            }
+            result
         }
         ["send"] => {
             let config = SendConfig::read(environment).context("reading the configuration")?;
-            until_stopped(&config.log_level, send::run(&config)).await?;
+            log_from(&config.log_level)?;
+            until_stopped(send::run(&config)).await?;
             send::flush(&config)
         }
         _ => bail!("unknown arguments {args:?}; usage: app [send]"),
     }
 }
 
+fn log_from(level: &str) -> Result<()> {
+    // Its lines about lost spans have no message. The exporter writes one for every failure.
+    let filter = EnvFilter::try_new(format!("{level},opentelemetry_sdk=off"))
+        .with_context(|| format!("LOG_LEVEL={level:?}"))?;
+    set_global_default(logs(filter)).context("installing the logger")
+}
+
 /// Runs `work`, which ends only with an error, until SIGTERM.
-async fn until_stopped(log_level: &str, work: impl Future<Output = Result<()>>) -> Result<()> {
-    let filter =
-        EnvFilter::try_new(log_level).with_context(|| format!("LOG_LEVEL={log_level:?}"))?;
-    set_global_default(logs(filter)).context("installing the logger")?;
+async fn until_stopped(work: impl Future<Output = Result<()>>) -> Result<()> {
     let mut sigterm =
         signal::unix::signal(SignalKind::terminate()).context("installing the SIGTERM handler")?;
     tracing::info!("started");

@@ -23,12 +23,14 @@ class Dispatch implements SmartLifecycle {
 
     private final Orders orders;
     private final Shipping shipping;
+    private final Traces traces;
     private final Thread thread = Thread.ofVirtual().name("dispatch").unstarted(this::run);
     private volatile boolean running;
 
-    Dispatch(Orders orders, Shipping shipping) {
+    Dispatch(Orders orders, Shipping shipping, Traces traces) {
         this.orders = orders;
         this.shipping = shipping;
+        this.traces = traces;
     }
 
     @Override
@@ -72,10 +74,17 @@ class Dispatch implements SmartLifecycle {
         }
     }
 
+    private void send(Orders.Waiting order) throws IOException, InterruptedException {
+        try (var _ = traces.continued(name -> name.equals(Orders.TRACEPARENT) ? order.traceparent() : null)
+                .makeCurrent()) {
+            orders.send(order.id(), shipping.send(order.id()));
+        }
+    }
+
     private void sendWaiting() throws InterruptedException {
         try {
             for (var next = orders.oldestWaiting(); running && next.isPresent(); next = orders.oldestWaiting()) {
-                orders.send(next.get(), shipping.send(next.get()));
+                send(next.get());
             }
         } catch (IOException exception) {
             LOG.atWarn()

@@ -1,6 +1,7 @@
 package service;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.opentelemetry.api.trace.StatusCode;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -28,8 +29,10 @@ class Shipping {
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
     private final URI shipments;
+    private final Traces traces;
 
-    Shipping(Settings settings) {
+    Shipping(Settings settings, Traces traces) {
+        this.traces = traces;
         shipments = URI.create(settings.shippingUrl() + "/v1/shipments");
     }
 
@@ -49,19 +52,27 @@ class Shipping {
     /** The tracking code of an order: the same, however often it is sent. */
     String send(long orderId) throws IOException, InterruptedException {
         var requestId = UUID.randomUUID().toString();
-        // The ID goes along, so that the logs of both apps show the same request.
-        try (var _ = MDC.putCloseable("request_id", requestId)) {
+        var span = traces.startCall("POST", shipments.getHost(), shipments.getPath());
+        // The IDs go along, so that the logs and the trace of both apps show the same request.
+        try (var _ = MDC.putCloseable("request_id", requestId);
+                var _ = span.makeCurrent()) {
             var request = HttpRequest.newBuilder(shipments)
                     .timeout(ANSWER_TIMEOUT)
                     .header("content-type", "application/json")
                     .header("x-request-id", requestId)
-                    .POST(BodyPublishers.ofString(JSON.writeValueAsString(new Parcel(orderId))))
-                    .build();
-            var answer = client.send(request, BodyHandlers.ofString());
+                    .POST(BodyPublishers.ofString(JSON.writeValueAsString(new Parcel(orderId))));
+            traces.headers().forEach(request::header);
+            var answer = client.send(request.build(), BodyHandlers.ofString());
+            span.setAttribute("http.response.status_code", answer.statusCode());
             if (answer.statusCode() != 200) {
                 throw unexpected(orderId, answer.statusCode() + " " + shortened(answer.body()), null);
             }
             return trackingCode(orderId, answer.body());
+        } catch (IOException exception) {
+            span.setStatus(StatusCode.ERROR, exception.getClass().getSimpleName());
+            throw exception;
+        } finally {
+            span.end();
         }
     }
 

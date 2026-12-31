@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 
+import { ROOT_CONTEXT, type Context } from '@opentelemetry/api';
 import Fastify, {
   LogController,
   type FastifyBaseLogger,
@@ -13,6 +14,7 @@ import Fastify, {
 import type { Metrics } from './metrics.ts';
 import { page } from './page.ts';
 import { fetchShop, type Addresses } from './shop.ts';
+import { endRequest, startRequest, traceId } from './traces.ts';
 
 /** A larger body is refused with 413. */
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -69,9 +71,27 @@ export function newApp({
     }
     done();
   });
+  // A probe has no span.
+  const traces = new WeakMap<FastifyRequest, Context>();
+  app.addHook('onRequest', (request, _reply, done) => {
+    const route = routeOf(request);
+    if (!PROBES.has(route)) {
+      const trace = startRequest(methodLabel(request.method), route, request.headers);
+      traces.set(request, trace);
+      const id = traceId(trace);
+      if (id !== undefined) {
+        request.log = request.log.child({ trace_id: id });
+      }
+    }
+    done();
+  });
   // Every answer passes here, also a timeout, an error and an unknown path.
   app.addHook('onResponse', (request, reply, done) => {
     observe(metrics, request, reply);
+    const trace = traces.get(request);
+    if (trace !== undefined) {
+      endRequest(trace, reply.statusCode);
+    }
     done();
   });
 
@@ -83,7 +103,8 @@ export function newApp({
   );
 
   app.get('/', async (request, reply) => {
-    const shop = await fetchShop(addresses, request.id, request.signal);
+    const trace = traces.get(request) ?? ROOT_CONTEXT;
+    const shop = await fetchShop(addresses, { requestId: request.id, trace, signal: request.signal });
     return reply
       .type('text/html; charset=utf-8')
       .header('content-security-policy', "default-src 'none'")
@@ -140,7 +161,7 @@ function answerError(error: FastifyError, request: FastifyRequest, reply: Fastif
 
 function observe(metrics: Metrics, request: FastifyRequest, reply: FastifyReply): void {
   const method = methodLabel(request.method);
-  const route = request.routeOptions.url ?? 'unmatched';
+  const route = routeOf(request);
   if (!reply.raw.writableFinished) {
     // Nobody was answered, and it is no error of the app.
     request.log.info({ method, route }, 'the client went away');
@@ -151,6 +172,8 @@ function observe(metrics: Metrics, request: FastifyRequest, reply: FastifyReply)
   metrics.count(method, route, status, seconds);
   request.log[levelOf(route, status)]({ method, route, status, seconds }, 'request');
 }
+
+const routeOf = (request: FastifyRequest): string => request.routeOptions.url ?? 'unmatched';
 
 function levelOf(route: string, status: number): 'debug' | 'info' | 'error' {
   if (PROBES.has(route)) {

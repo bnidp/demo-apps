@@ -1,8 +1,8 @@
 {
-  "apps/catalog": "0.2.0",
-  "apps/notifier": "0.2.0",
-  "apps/orders": "0.2.1",
-  "apps/rates": "0.2.0",
-  "apps/shipping": "0.2.0",
-  "apps/storefront": "0.2.0"
+  "apps/catalog": "0.3.0",
+  "apps/notifier": "0.3.0",
+  "apps/orders": "0.3.0",
+  "apps/rates": "0.3.0",
+  "apps/shipping": "0.3.0",
+  "apps/storefront": "0.3.0"
 }
