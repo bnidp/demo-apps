@@ -1,13 +1,14 @@
 use std::{fs, time::Duration};
 
 use anyhow::{Context, Result};
-use reqwest::Client;
+use reqwest::{Client, Response, Url};
 use serde::Deserialize;
 use tokio::time::{MissedTickBehavior, interval};
 
 use crate::{
     config::WatchConfig,
     outbox::{self, Notification},
+    traces::Call,
 };
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
@@ -31,13 +32,15 @@ pub async fn run(config: &WatchConfig) -> Result<()> {
         .timeout(REQUEST_TIMEOUT)
         .build()
         .context("building the HTTP client")?;
-    let url = format!("{}/v1/orders", config.orders_url);
+    let url = Url::parse(&format!("{}/v1/orders", config.orders_url))
+        .with_context(|| format!("ORDERS_URL={:?}", config.orders_url))?;
     let mut ticks = interval(config.poll_interval);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut newest = None;
     loop {
         ticks.tick().await;
-        match fetch(&client, &url).await {
+        let call = Call::get(url.host_str().unwrap_or_default(), url.path());
+        match fetch(&client, &url, &call).await {
             Ok(orders) => {
                 for notification in announce(&orders, newest) {
                     outbox::put(&config.outbox, &notification).context("writing to the outbox")?;
@@ -45,13 +48,17 @@ pub async fn run(config: &WatchConfig) -> Result<()> {
                 newest = newest_of(&orders, newest);
                 tracing::debug!(orders = orders.len(), newest, "asked for orders");
             }
-            Err(e) => tracing::warn!("{e:#}"),
+            Err(e) => tracing::warn!(trace_id = call.trace_id(), "{e:#}"),
         }
     }
 }
 
-async fn fetch(client: &Client, url: &str) -> Result<Vec<Order>> {
-    let answer = client.get(url).send().await?.error_for_status()?;
+async fn fetch(client: &Client, url: &Url, call: &Call) -> Result<Vec<Order>> {
+    let sent = client.get(url.clone()).headers(call.headers()).send().await;
+    let answer = sent
+        .inspect(|answer| call.answered(answer.status()))
+        .and_then(Response::error_for_status)
+        .inspect_err(|e| call.failed(e))?;
     let orders: Orders = answer
         .json()
         .await
