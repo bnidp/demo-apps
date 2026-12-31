@@ -1,5 +1,9 @@
 /** What the page shows, from the apps that have it. */
 
+import type { Context } from '@opentelemetry/api';
+
+import { tracedFetch } from './traces.ts';
+
 export interface Product {
   readonly id: string;
   readonly name: string;
@@ -29,11 +33,17 @@ export class UpstreamError extends Error {
   readonly statusCode = 502;
 }
 
-/** The ID goes along, so that the logs of all apps show the same request. */
-export async function fetchShop(addresses: Addresses, requestId: string, signal: AbortSignal): Promise<Shop> {
+/** The request that a call is made for. Its IDs go along, so that the logs and the trace of all apps show the same one. */
+interface Cause {
+  readonly requestId: string;
+  readonly trace: Context;
+  readonly signal: AbortSignal;
+}
+
+export async function fetchShop(addresses: Addresses, cause: Cause): Promise<Shop> {
   const [products, orders] = await Promise.all([
-    fetchList(`${addresses.catalogUrl}/v1/products`, 'products', isProduct, requestId, signal),
-    fetchList(`${addresses.ordersUrl}/v1/orders`, 'orders', isOrder, requestId, signal),
+    fetchList(`${addresses.catalogUrl}/v1/products`, 'products', isProduct, cause),
+    fetchList(`${addresses.ordersUrl}/v1/orders`, 'orders', isOrder, cause),
   ]);
   return { products, orders };
 }
@@ -42,10 +52,9 @@ async function fetchList<T>(
   url: string,
   key: string,
   isEntry: (value: unknown) => value is T,
-  requestId: string,
-  signal: AbortSignal,
+  cause: Cause,
 ): Promise<readonly T[]> {
-  const answer = await fetchJson(url, requestId, signal);
+  const answer = await fetchJson(url, cause);
   const list = hasFields(answer) ? answer[key] : undefined;
   if (!Array.isArray(list) || !list.every(isEntry)) {
     throw new UpstreamError(`GET ${url}: the answer has no list '${key}' of the expected shape`);
@@ -53,10 +62,10 @@ async function fetchList<T>(
   return list;
 }
 
-async function fetchJson(url: string, requestId: string, signal: AbortSignal): Promise<unknown> {
+async function fetchJson(url: string, { requestId, trace, signal }: Cause): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(url, { headers: { 'x-request-id': requestId }, signal });
+    response = await tracedFetch(trace, url, { 'x-request-id': requestId }, signal);
   } catch (cause) {
     throw new UpstreamError(`GET ${url}: no answer`, { cause });
   }
