@@ -14,6 +14,9 @@ the oldest order first. At the first that fails it logs a warning and starts wit
 So no order is lost while the other team's app is away, and they get on their way in the order of their numbers, which
 [notifier](../notifier) relies on.
 
+An order keeps the ID of the trace that it came with, so that a trace goes from `POST /v1/orders` to shipping, also when that
+is much later.
+
 Every replica runs the job, also during a canary. An order can therefore be sent twice; shipping answers with the same
 code, and the first one is kept. SIGTERM ends the job at once: the next replica goes on where it was.
 

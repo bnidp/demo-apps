@@ -26,7 +26,7 @@ hooks:
             value: "20"
         resources: &resources
           cpu: 100m
-          memory: 256Mi
+          memory: 320Mi
 
 # SHIPPING_URL in container app. It belongs to the other team, which lists this app under calledBy.
 calls: [delivery/shipping]
